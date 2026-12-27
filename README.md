@@ -2,7 +2,7 @@
 
 Bluesky sign-in and two-way comments for [Ghost](https://ghost.org), running **beside** Ghost instead of inside it.
 
-This replaces the [Zombie](https://github.com/Cooperation-org/Zombie) fork. Ghost stays stock, so you can install its updates as soon as they come out.
+Ghost stays stock, so you can install its updates as soon as they come out. These features were first built in the [Zombie](https://github.com/Cooperation-org/Zombie) fork of Ghost.
 
 ## What it does
 
@@ -26,7 +26,7 @@ Each feature is a separate yes or no:
 
 A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes.
 
-Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.us/blog/at-proto-oauth-with-progressive-scope-upgrade-a-how-to/). That article says this needs a fork. Ghost's Admin API can now add comments and create sign-in links, so it no longer does.
+Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.us/blog/at-proto-oauth-with-progressive-scope-upgrade-a-how-to/). It describes the first version, built into a fork of Ghost. This one does the same through Ghost's Admin API.
 
 ## Install
 
