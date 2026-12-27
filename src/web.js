@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { canWrite, canSubscribe, SUBSCRIBE, FOLLOW } from './oauth.js';
 
-const SCRIPT = readFileSync(new URL('../public/comments.js', import.meta.url));
+const file = n => readFileSync(new URL(`../public/${n}.js`, import.meta.url)), SCRIPT = file('comments'), CARDS = file('actions'), MAKER = file('maker');
 const YEAR = 365 * 864e5;
 const cleanHandle = v => { const h = (v || '').replace(/[\p{Cc}\p{Cf}\s]/gu, '').replace(/^@/, '').toLowerCase(); return h.includes('.') ? h : h + '.bsky.social'; };
 export const validHandle = h => /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/.test(h) && !/\.(local|localhost|internal|invalid|test|example|arpa|onion|alt)$/.test(h);
@@ -12,7 +12,7 @@ export const safeReturn = (p, site) => { const { origin, pathname } = new URL(si
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => '', recommended: async () => [] }, log = console, kick = () => {} }) {
+export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => '', recommended: async () => [] }, acts = null, log = console, kick = () => {} }) {
   const hits = new Map(); let sweep = 0;
   function limited(k, max, ms) { const t = Date.now(); if (t > sweep) { sweep = t + 6e4; for (const [i, h] of hits) if (h.end < t) hits.delete(i); }
     let h = hits.get(k); if (!h || h.end < t) { if (hits.size > 20000) return true; hits.set(k, h = { n: 0, end: t + ms }); } return ++h.n > max; }
@@ -72,13 +72,28 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
     go(s, link.href, set);
   }
 
+  async function actionsPage(s, zip) {
+    let list = '';
+    if (/^\d{5}$/.test(zip)) try {
+      const found = await acts.near(zip), day = c => c.start ? new Date(c.start).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: c.zone, timeZoneName: 'short' }) : '';
+      list = found.length ? `<ul>${found.map(c => `<li><a href="${esc(c.url)}" target=_blank rel=noopener>${esc(c.title)}</a><br><small>${esc([day(c), c.online ? 'Online' : c.place, c.org].filter(Boolean).join(' · '))}</small><br><button type=button data-copy="${esc(c.url)}">Copy link</button>`).join('')}</ul>` : '<p>No events found near there.';
+    } catch (e) { log.warn('actions', e.message); list = '<p>Mobilize did not answer. Please try again in a minute.'; }
+    const field = (n, t, x = '') => `<label>${t}<input name=${n} ${x}></label>`, b = cfg.root + '/bluesky';
+    send(s, 200, `<!doctype html><html lang=en><meta name=viewport content="width=device-width"><meta name=robots content=noindex><title>Civic action cards</title><style>body{font:17px/1.5 sans-serif;max-width:36em;margin:2.5em auto;padding:0 1em;color:#222}h1{font-size:1.6em}h2{font-size:1.25em;margin-top:2em}label{display:block;margin:.7em 0}input,textarea{font:inherit;padding:6px 9px;width:100%;box-sizing:border-box}button{font:inherit;padding:5px 12px}ul{padding:0;list-style:none}li{margin:1em 0}small{color:#555}</style>
+<h1>Civic action cards</h1><h2>Use an event from Mobilize</h2><p>Paste the event's link on its own line in your post. It becomes a card when published.<form><label>Find events near a US zip code<input name=zip required pattern="[0-9]{5}" inputmode=numeric maxlength=5 value="${esc(/^\d{5}$/.test(zip) ? zip : '')}"></label><button>Find events</button></form>${list}
+<h2>Make your own</h2><form id=own>${field('title', 'Title', 'required maxlength=150')}${field('url', 'Link to sign up or act', 'type=url required placeholder="https://"')}${field('text', 'What it is (optional)', 'maxlength=400')}${field('start', 'When (optional)', 'type=datetime-local')}${field('place', 'Where (optional)')}${field('org', 'Host (optional)')}${field('image', 'Picture address (optional)', 'type=url placeholder="https://"')}${field('button', 'Button (optional)', 'maxlength=40 placeholder="Take action"')}</form>
+<div id=done hidden><div id=look></div><p>In your post, type <b>/html</b>, press Enter, and paste this:<textarea id=html rows=5 readonly></textarea><p><button type=button id=copy>Copy card</button></div>
+<script src="${b}/actions.js"></script><script src="${b}/maker.js"></script>`, undefined, { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" });
+  }
+
   async function handle(q, s) {
     const url = new URL(q.url, cfg.origin), path = url.pathname.startsWith(cfg.root + '/') ? url.pathname.slice(cfg.root.length) : '', get = q.method === 'GET' || q.method === 'HEAD';
     if (get && path === '/bluesky/client-metadata.json') return send(s, 200, JSON.stringify(oauth.metadata), 'application/json', { 'Cache-Control': 'public, max-age=600' });
     if (get && path === '/bluesky/jwks.json') return send(s, 200, JSON.stringify(oauth.jwks), 'application/json', { 'Cache-Control': 'public, max-age=600' });
-    if (get && path === '/bluesky/comments.js') return send(s, 200, SCRIPT, 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
+    if (get && path === '/bluesky/comments.js') return send(s, 200, acts ? Buffer.concat([SCRIPT, Buffer.from('\n'), CARDS]) : SCRIPT, 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (get && path === '/bluesky/publication') return pub.pubUri() ? send(s, 200, pub.pubUri(), 'text/plain') : send(s, 404, 'Not found', 'text/plain');
     if (get && path === '/bluesky/health') return send(s, 200, 'ok', 'text/plain');
+    if (get && acts && (path === '/bluesky/actions.js' || path === '/bluesky/maker.js')) return send(s, 200, path.endsWith('maker.js') ? MAKER : CARDS, 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (limited('a' + ipOf(q), 120, 6e4)) return send(s, 429, 'Too many requests', 'text/plain');
     if (get && path === '/bluesky/callback') return callback(q, s, url);
     if (get && path === '/bluesky/subscribe' && canSub()) {
@@ -89,6 +104,12 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
         + (list.length ? `<p style="margin-bottom:0">${esc(cfg.clientName)} also recommends:</p>` + list.map((r, i) => `<label ${box}><input type=checkbox name=also value="${i}"> <b>${esc(r.name)}</b> ${esc(r.why)}</label>`).join('') : '')
         + `<p><button style="font:inherit;padding:8px 16px">${un ? 'Unsubscribe' : 'Subscribe with Bluesky'}</button><p style="font-size:.85em;color:#555">Bluesky will ask you to allow this. The access is used once for this and given back.${un ? '' : ` <a href="?stop&amp;return=${esc(encodeURIComponent(ret))}">Unsubscribe</a>`}</form>`, undefined, { 'Referrer-Policy': 'same-origin' });
     }
+    if (get && acts && path === '/bluesky/action') {
+      const id = url.searchParams.get('id') || ''; if (!/^[1-9]\d{0,11}$/.test(id)) return send(s, 400, '{}', 'application/json');
+      let c; try { c = await acts.card(id); } catch (e) { log.warn('action', e.message); return send(s, 503, '{}', 'application/json'); }
+      return send(s, c ? 200 : 404, JSON.stringify(c || {}), 'application/json', { 'Cache-Control': 'public, max-age=300' });
+    }
+    if (get && acts && path === '/bluesky/actions') return actionsPage(s, url.searchParams.get('zip') || '');
     if (get && path === '/bluesky/me') {
       const u = me(q), id = url.searchParams.get('post') || '', t = /^[0-9a-f]{24}$/.test(id) && db.get('SELECT uri FROM threads WHERE post_id=? ORDER BY created DESC LIMIT 1', id);
       return js(s, { blog: cfg.blogHandle, comments: has('comments'), subscribe: canSub(), share: has('share'), thread: t ? t.uri.replace(/^at:\/\/([^/]+)\/[^/]+\//, 'https://bsky.app/profile/$1/post/') : null, ...(u && { handle: u.handle, email: u.email, canPost: !!u.can_post }) });

@@ -41,7 +41,8 @@ const F = []; for (const [f, d, q] of [
   ['comments', true, 'Bluesky sign-in and two-way comments'], ['share', true, '"Share on Bluesky" link on posts'],
   ['publish', true, 'Publish posts in the open standard.site format, so Bluesky and reader apps recognise them'],
   ['subscribe', true, '"Subscribe with Bluesky" (uses the standard.site format)'], ['recommend', true, 'Offer the blogs in your Ghost Recommendations when people subscribe'],
-  ['announce', false, `Automatically post each new article on Bluesky as @${handle}`]]) if (await yes('  ' + q, on(f, d))) F.push(f);
+  ['announce', false, `Automatically post each new article on Bluesky as @${handle}`],
+  ['actions', false, 'Civic action cards: Mobilize event links become cards with a sign-up button']]) if (await yes('  ' + q, on(f, d))) F.push(f);
 const tag = F.includes('publish') && await yes('  Let Bluesky recognise your links when others share them (adds a line to each post\'s Code injection)', old.TAG_POSTS === 'yes' || !had);
 const hops = await ask('\nHow many proxies are in front of Ghost? 1 = nginx only, 2 = nginx behind Cloudflare or another proxy', old.PROXY_HOPS || '1');
 const settings = { SITE_URL: site, GHOST_ADMIN_KEY: key, BLOG_HANDLE: handle, BLOG_APP_PASSWORD: pass, SIDECAR_SECRET: old.SIDECAR_SECRET || randomBytes(32).toString('hex'), CLIENT_NAME: old.CLIENT_NAME || title.replace(/[\r\n"'\\$`]/g, ''), PROXY_HOPS: hops, FEATURES: F.join(','), ...(old.PUBLICATION_URI && { PUBLICATION_URI: old.PUBLICATION_URI }), TAG_POSTS: tag ? 'yes' : 'no' };
@@ -57,4 +58,4 @@ fs.copyFileSync(`${APP}/deploy/zombie-sidecar.service`, UNIT); x('systemctl', ['
 const n = editNginx(t => nginxAdd(t, u.hostname, u.pathname.replace(/\/$/, '')));
 await new Promise(r => setTimeout(r, 4000)); let up = false; try { up = (await fetch(`${site}/bluesky/health`, { signal: AbortSignal.timeout(10000) })).ok; } catch {}
 if (up) console.log('\nRunning, and reachable from the web.'); else console.log(n ? '\nInstalled, but the blog address does not reach it yet. See: journalctl -u zombie-sidecar' : `\nInstalled. Your web server was not changed automatically: send ${site}/bluesky/ to http://127.0.0.1:2380 yourself (see the README).`);
-console.log(`\nLast step: in ${site}/ghost/#/settings/code-injection put this line in "Site footer":\n\n  <script defer src="${u.pathname.replace(/\/$/, '')}/bluesky/comments.js"></script>\n`); process.exit(0);
+console.log(`\nLast step: in ${site}/ghost/#/settings/code-injection put this line in "Site footer":\n\n  <script defer src="${u.pathname.replace(/\/$/, '')}/bluesky/comments.js"></script>\n${F.includes('actions') ? `\nMake civic action cards at ${site}/bluesky/actions\n` : ''}`); process.exit(0);

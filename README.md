@@ -23,10 +23,22 @@ Each feature is a separate yes or no:
 | `subscribe` | "Subscribe with Bluesky". Adds your blog to the reader's own subscription list and, if they like, follows your account |
 | `recommend` | When someone subscribes, offers the blogs in your Ghost Recommendations that also use standard.site. Never pre-ticked |
 | `announce` | Posts each new article on Bluesky from the blog's account, about 10 minutes after you publish, unless you already shared it |
+| `actions` | [Civic action cards](#civic-action-cards) in your posts |
 
 A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes.
 
 Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.us/blog/at-proto-oauth-with-progressive-scope-upgrade-a-how-to/). It describes the first version, built into a fork of Ghost. This one does the same through Ghost's Admin API.
+
+## Civic action cards
+
+Give readers something to do. A card shows an event's picture, date, place and host, with a button to sign up.
+
+- **From [Mobilize](https://www.mobilize.us):** paste the event's link on its own line in your post. Details stay current, the next date is shown for repeating events, and a finished event is marked as past.
+- **Your own:** open `/bluesky/actions` on your blog, fill in the card and copy it into your post. You can also find Mobilize events near a zip code there.
+
+Email readers get a normal link instead of the card. If Mobilize is down, cards it has already loaded keep working, and new ones stay links.
+
+The first version, [koenig-civic-action-card](https://github.com/Cooperation-org/koenig-civic-action-card), added a card to Ghost's own editor. That meant patching and rebuilding the editor, and doing it again after each Ghost update. This one leaves Ghost alone.
 
 ## Install
 

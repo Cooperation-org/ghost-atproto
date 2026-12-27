@@ -1,5 +1,5 @@
 // All settings come from the environment. See .env.example.
-export const FEATURES = ['comments', 'subscribe', 'recommend', 'share', 'publish', 'announce'];
+export const FEATURES = ['comments', 'subscribe', 'recommend', 'share', 'publish', 'announce', 'actions'];
 export function loadConfig(env = process.env) {
   const need = k => { if (!env[k]) throw new Error(`Missing setting: ${k}`); return env[k]; };
   const site = new URL(need('SITE_URL'));
