@@ -3,6 +3,8 @@ import { NodeOAuthClient, JoseKey } from '@atproto/oauth-client-node';
 export const READ = 'atproto';
 // Least access first: only "create posts". Servers that don't know it yet get the older, broader scope.
 const WRITE = ['atproto repo:app.bsky.feed.post?action=create', 'atproto transition:generic'];
+export const SUBSCRIBE = 'repo:site.standard.graph.subscription', FOLLOW = 'repo:app.bsky.graph.follow?action=create';
+export const canSubscribe = s => (s || '').split(' ').some(x => x === SUBSCRIBE || x.startsWith(SUBSCRIBE + '?'));
 export const canWrite = s => /(^| )(transition:generic|repo:app\.bsky\.feed\.post(\?|$| )|repo\?\S*app\.bsky\.feed\.post)/.test(s || '');
 
 export async function oauth(cfg, db) {
@@ -12,7 +14,7 @@ export async function oauth(cfg, db) {
   const clientMetadata = {
     client_id: cfg.base + '/client-metadata.json', client_name: cfg.clientName, client_uri: cfg.site,
     redirect_uris: [cfg.base + '/callback'], jwks_uri: cfg.base + '/jwks.json',
-    scope: 'atproto repo:app.bsky.feed.post?action=create transition:generic',
+    scope: ['atproto repo:app.bsky.feed.post?action=create transition:generic', ...(cfg.features.has('subscribe') ? [SUBSCRIBE, FOLLOW] : [])].join(' '),
     grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], application_type: 'web',
     token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_signing_alg: 'ES256', dpop_bound_access_tokens: true
   };
@@ -28,7 +30,8 @@ export async function oauth(cfg, db) {
   });
   return {
     metadata: client.clientMetadata, jwks: client.jwks,
-    async start(handle, write, state) {
+    async start(handle, write, state, extra = []) {
+      if (extra.length) return String(await client.authorize(handle, { scope: [write ? WRITE[0] : READ, ...extra].join(' '), state })); // never falls back to the broad scope
       if (!write) return String(await client.authorize(handle, { scope: READ, state }));
       for (const scope of WRITE) try { return String(await client.authorize(handle, { scope, state })); } catch (e) { if (scope === WRITE.at(-1) || !/scope/i.test(`${e.error} ${e.errorDescription} ${e.message} ${e.cause?.message}`)) throw e; }
     },

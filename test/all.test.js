@@ -4,7 +4,7 @@ import { web, safeReturn, validHandle } from '../src/web.js'; import { canWrite 
 const ME = 'did:plc:' + 'a'.repeat(24), BOB = 'did:plc:' + 'b'.repeat(24), EVE = 'did:plc:' + 'e'.repeat(24), POST = '1'.repeat(24), T = `at://${ME}/app.bsky.feed.post/3aaa`;
 const quiet = { info() {}, warn() {}, error() {} };
 function world(over = {}) {
-  const cfg = { site: 'https://blog.example.com', host: 'blog.example.com', blogHandle: 'blog.example.com', askMs: 1000, blogPerHour: 10, memberPerHour: 4, proxyHops: 1, secret: Buffer.alloc(32, 1), ...over };
+  const cfg = { features: new Set(['comments', 'subscribe', 'recommend', 'share']), root: '', origin: 'https://blog.example.com', site: 'https://blog.example.com', host: 'blog.example.com', blogHandle: 'blog.example.com', askMs: 1000, blogPerHour: 10, memberPerHour: 4, proxyHops: 1, secret: Buffer.alloc(32, 1), ...over };
   const db = openDb(':memory:', cfg.secret); let n = 100; const id = () => (n++).toString(16).padStart(24, '0');
   const members = new Map(), comments = new Map(), sent = [], deleted = [], revoked = []; let replies = [], alive = null;
   const nf = () => { const e = new Error('404'); e.status = 404; throw e; };
@@ -17,7 +17,7 @@ function world(over = {}) {
     thread: async () => ({ thread: { post: { uri: T }, replies } }), exists: async u => new Set(alive ?? u),
     blogPosts: async () => ({ records: [{ uri: T, cid: 'c', value: { createdAt: new Date().toISOString(), embed: { external: { uri: 'https://blog.example.com/hello/' } } } }, { uri: T + 'x', cid: 'c', value: { createdAt: '', embed: { external: { uri: 'https://evil.com/hello/' } } } }] }),
     postAsBlog: async (rkey, r) => { sent.push(['blog', r]); return { uri: `at://${ME}/app.bsky.feed.post/${rkey}`, cid: 'x' }; }, postAsUser: async (s, rkey, r) => { if (s.fail) { const e = new Error('no'); e.status = s.fail; throw e; } sent.push(['user', r]); return { uri: `at://${BOB}/app.bsky.feed.post/${rkey}`, cid: 'y' }; }, deleteAsBlog: async r => { deleted.push(r); } };
-  const oauth = { session: {}, metadata: {}, jwks: {}, starts: [], async start(h, w, s) { this.starts.push([h, w, s]); return 'https://bsky.social/oauth'; }, async finish() { return this.result; }, async restore() { return this.session; }, async revoke(d) { revoked.push(d); } };
+  const oauth = { session: {}, metadata: {}, jwks: {}, starts: [], async start(h, w, s, x) { this.starts.push([h, w, s, x]); return 'https://bsky.social/oauth'; }, async finish() { return this.result; }, async restore() { return this.session; }, async revoke(d) { revoked.push(d); } };
   const users = mkUsers(db, ghost, bsky), s = mkSync({ cfg, db, ghost, bsky, users, oauth, log: quiet });
   const say = async (m, html, o = {}) => ghost.addComment({ post_id: POST, member_id: m.id, html, created_at: new Date(Date.now() + 5).toISOString(), ...o });
   const age = () => db.run("UPDATE links SET at=at-5000 WHERE state='wait'");

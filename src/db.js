@@ -12,6 +12,7 @@ export function openDb(path, secret) {
     CREATE TABLE IF NOT EXISTS threads(uri TEXT PRIMARY KEY, cid TEXT NOT NULL, post_id TEXT NOT NULL, created INTEGER NOT NULL, polled INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS links(comment_id TEXT PRIMARY KEY, uri TEXT UNIQUE, cid TEXT, thread TEXT, top_id TEXT,
       dir TEXT NOT NULL, by_did TEXT, member_id TEXT, state TEXT NOT NULL, rkey TEXT, tries INTEGER NOT NULL DEFAULT 0, next INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, post_id TEXT);
+    CREATE TABLE IF NOT EXISTS docs(post_id TEXT PRIMARY KEY, rkey TEXT UNIQUE, path TEXT, uri TEXT, cid TEXT, hash TEXT);
     CREATE TABLE IF NOT EXISTS skipped(uri TEXT PRIMARY KEY);`);
   if (!db.prepare('PRAGMA table_info(links)').all().some(c => c.name === 'post_id')) db.exec('ALTER TABLE links ADD COLUMN post_id TEXT');
   const cache = new Map();

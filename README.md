@@ -11,33 +11,48 @@ This replaces the [Zombie](https://github.com/Cooperation-org/Zombie) fork. Ghos
 3. If they don't, the blog's account posts for them: "Ann (@ann.example.com) commented: …".
 4. Replies on Bluesky come back as comments, threaded.
 
+## Pick what you want
+
+Each feature is a separate yes or no:
+
+| Feature | What it adds |
+| --- | --- |
+| `comments` | Everything above |
+| `share` | A "Share on Bluesky" link on each post |
+| `publish` | Publishes your posts in the open [standard.site](https://standard.site) format, so Bluesky and reader apps recognise them. Give a post the internal tag `#ramble` to leave it out |
+| `subscribe` | "Subscribe with Bluesky". Adds your blog to the reader's own subscription list and, if they like, follows your account |
+| `recommend` | When someone subscribes, offers the blogs in your Ghost Recommendations that also use standard.site. Never pre-ticked |
+| `announce` | Posts each new article on Bluesky from the blog's account, about 10 minutes after you publish, unless you already shared it |
+
 A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes.
 
 Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.us/blog/at-proto-oauth-with-progressive-scope-upgrade-a-how-to/). That article says this needs a fork. Ghost's Admin API can now add comments and create sign-in links, so it no longer does.
 
 ## Install
 
-Needs Node 22.13+, nginx (or similar), and a Ghost 6 version whose Admin API has `POST /comments/`. Developed and tested on 6.85.1.
+For a self-hosted Ghost 6 on Linux, with systemd, nginx and Node 22.13 or newer. Ghost needs `POST /comments/` in its Admin API; this was developed and tested on 6.85.1.
 
 ```sh
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin zombie-sidecar
-sudo cp -r . /opt/zombie-sidecar && cd /opt/zombie-sidecar && sudo npm ci --omit=dev --ignore-scripts
-sudo install -m600 .env.example /etc/zombie-sidecar.env    # then fill it in
-sudo cp deploy/zombie-sidecar.service /etc/systemd/system/
-sudo systemctl enable --now zombie-sidecar
+git clone https://github.com/Cooperation-org/zombie-sidecar && cd zombie-sidecar
+sudo node setup.mjs
 ```
 
-Add `deploy/nginx.conf` to the blog's `server` block and reload nginx. In the theme, put this next to `{{comments}}`:
+It asks for your blog address, a Ghost Admin API key, your Bluesky handle and an app password. It checks each one, asks which features you want, and sets up the service and nginx. If nginx rejects the change, it is undone.
 
-```html
-<script defer src="/bluesky/comments.js"></script>
-```
+Then paste the one line it gives you into Ghost's **Settings > Code injection > Site footer**. You don't need to edit your theme.
+
+- **Change your mind:** run it again. It remembers your answers.
+- **Update:** `git pull && sudo node setup.mjs`
+- **Remove:** `sudo node setup.mjs --remove`
+
+Not using nginx? Send `/bluesky/` to `http://127.0.0.1:2380`, and `/.well-known/site.standard.publication` to `http://127.0.0.1:2380/bluesky/publication`. Hosted Ghost(Pro) can't run this, because it needs a small program on the same address as the blog.
 
 Each blog runs its own copy with its own settings and its own Bluesky account.
 
 ## Security
 
 - **Least access.** Sign-in asks for identity only, and that access is given back straight away. Posting asks for `repo:app.bsky.feed.post?action=create`: it can create posts, but not delete, follow, or read messages. Servers that refuse that permission get `transition:generic`.
+- **Subscribing is used once.** It asks only for the subscription list and the follow, does it, and gives the access back.
 - **Tied to one browser.** A sign-in must finish in the browser that started it.
 - **Only you can change your access.** Granting or stopping "post as me" needs your own signed-in session.
 - **People are matched by DID,** never by handle or email.

@@ -19,6 +19,14 @@ export function ghostApi({ site, adminKey }, fetchFn) {
     comment: async i => (await orNull(call('GET', `/comments/${id(i)}/`)))?.comments[0] ?? null,
     addComment: async c => (await call('POST', '/comments/', { comments: [c] })).comments[0],
     hideComment: i => call('PUT', `/comments/${id(i)}/`, { comments: [{ id: i, status: 'hidden' }] }),
+    // Ghost keeps add-ons out of the admin list, but publishes the same one for readers, with a public key that is on every page.
+    async recommendations() {
+      const r = await (fetchFn || fetch)(site + '/', { signal: AbortSignal.timeout(20000) }), key = /data-key="([0-9a-f]{20,40})"/.exec(await r.text())?.[1];
+      return key ? (await json(`${site}/ghost/api/content/recommendations/?key=${key}&limit=100`, {}, fetchFn)).recommendations : [];
+    },
+    site: async () => (await call('GET', '/site/')).site,
+    posts: async (page, filter = 'status:published+visibility:public', limit = 50) => call('GET', `/posts/?limit=${limit}&page=${page}&include=tags&formats=plaintext&order=${encodeURIComponent('published_at desc')}&filter=${encodeURIComponent(filter)}`),
+    tagPost: async (p, head) => call('PUT', `/posts/${id(p.id)}/`, { posts: [{ codeinjection_head: head, updated_at: p.updated_at }] }),
     postBySlug: async s => (await orNull(call('GET', `/posts/slug/${encodeURIComponent(s)}/?fields=id,slug,url,status`)))?.posts[0] ?? null
   };
 }

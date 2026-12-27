@@ -13,7 +13,7 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nb
 export const toText = h => (h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|blockquote)>/gi, '\n\n').replace(/<[^>]*>/g, '')
   .replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, e) => ENT[e]).replace(/\n{3,}/g, '\n\n').trim();
 
-export function sync({ cfg, db, ghost, bsky, users, oauth, log = console }) {
+export function sync({ cfg, db, ghost, bsky, users, oauth, extra = [], log = console }) {
   const since = Number(db.kv('since') ?? (db.kv('since', String(Date.now())), db.kv('since')));
   const slugs = new Map();
 
@@ -21,7 +21,7 @@ export function sync({ cfg, db, ghost, bsky, users, oauth, log = console }) {
   function linksIn(rec) {
     const out = [rec.embed?.external?.uri, rec.embed?.media?.external?.uri, ...((rec.text || '').match(/https:\/\/[^\s<>"')]+/g) || [])];
     for (const f of rec.facets || []) for (const x of f.features || []) out.push(x.uri);
-    return out.filter(Boolean).flatMap(u => { try { const x = new URL(u); return x.host === cfg.host && /^\/[^/]+\/?$/.test(x.pathname) ? [decodeURIComponent(x.pathname.replace(/\//g, ''))] : []; } catch { return []; } });
+    return out.filter(Boolean).flatMap(u => { try { const x = new URL(u); const p = x.host === cfg.host && x.pathname.startsWith(cfg.root + '/') ? x.pathname.slice(cfg.root.length) : ''; return /^\/[^/]+\/?$/.test(p) ? [decodeURIComponent(p.replace(/\//g, ''))] : []; } catch { return []; } });
   }
   async function discover() {
     const full = !db.kv('scanned'); let cursor;
@@ -147,7 +147,7 @@ export function sync({ cfg, db, ghost, bsky, users, oauth, log = console }) {
   const due = {}; const every = async (k, ms, fn) => { if (Date.now() - (due[k] || 0) < ms) return; due[k] = Date.now(); await fn(); };
   let running;
   const tick = () => running ||= (async () => {
-    for (const [k, ms, fn] of [['discover', 2 * MIN, discover], ['collect', 0, collect], ['push', 0, push], ['pull', 0, pull], ['tidy', 5 * MIN, tidy]])
+    for (const [k, ms, fn] of [['discover', 2 * MIN, discover], ['collect', 0, collect], ['push', 0, push], ['pull', 0, pull], ['tidy', 5 * MIN, tidy]].filter(() => cfg.features.has('comments')).concat(extra))
       try { await every(k, ms, fn); } catch (e) { log.error(k, e.message); }
   })().finally(() => { running = null; });
   return { tick, discover, collect, push, pull, pullThread, tidy };
