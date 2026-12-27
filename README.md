@@ -13,13 +13,13 @@ Ghost stays stock, so you can install its updates as soon as they come out. Thes
 
 ## Pick what you want
 
-Each feature is a separate yes or no:
+Each feature is a separate yes or no. `comments`, `share`, `publish`, `subscribe` and `recommend` are on by default; `announce` and `actions` are off:
 
 | Feature | What it adds |
 | --- | --- |
 | `comments` | Everything above |
 | `share` | A "Share on Bluesky" link on each post. Once the blog's account has posted the article, sharing quotes that post, so readers are led to one discussion |
-| `publish` | Publishes your posts in the open [standard.site](https://standard.site) format, so Bluesky and reader apps recognise them. Give a post the internal tag `#ramble` to leave it out |
+| `publish` | Publishes all your public posts, old and new, automatically in the open [standard.site](https://standard.site) format, so Bluesky and reader apps recognise them. Give a post the internal tag `#ramble` to leave it out |
 | `subscribe` | "Subscribe with Bluesky". Adds your blog to the reader's own subscription list and, if they like, follows your account |
 | `recommend` | When someone subscribes, offers the blogs in your Ghost Recommendations that also use standard.site. Never pre-ticked |
 | `announce` | Posts each new article on Bluesky from the blog's account, about 10 minutes after you publish, unless you already shared it |

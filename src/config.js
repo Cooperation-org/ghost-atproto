@@ -5,7 +5,7 @@ export function loadConfig(env = process.env) {
   const site = new URL(need('SITE_URL'));
   if (site.protocol !== 'https:' || site.search || site.hash) throw new Error('SITE_URL must be the https address of the blog');
   const root = site.pathname.replace(/\/+$/, ''); // '' or, for a blog in a folder, '/blog'
-  const features = new Set((env.FEATURES ?? 'comments').split(',').map(s => s.trim()).filter(Boolean));
+  const features = new Set((env.FEATURES ?? 'comments,share,publish,subscribe,recommend').split(',').map(s => s.trim()).filter(Boolean));
   for (const f of features) if (!FEATURES.includes(f)) throw new Error(`Unknown feature "${f}". Choose from: ${FEATURES.join(', ')}`);
   const key = need('GHOST_ADMIN_KEY');
   if (!/^[0-9a-f]{24}:[0-9a-f]{64}$/.test(key)) throw new Error('GHOST_ADMIN_KEY is not a Ghost Admin API key');
