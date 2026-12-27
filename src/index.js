@@ -1,0 +1,10 @@
+import { mkdirSync } from 'node:fs'; import { dirname } from 'node:path';
+import { loadConfig } from './config.js'; import { openDb } from './db.js'; import { ghostApi } from './ghost.js'; import { bsky as makeBsky } from './bsky.js';
+import { oauth as makeOauth } from './oauth.js'; import { users as makeUsers } from './users.js'; import { sync as makeSync } from './sync.js'; import { web } from './web.js';
+process.umask(0o077);
+const cfg = loadConfig(); mkdirSync(dirname(cfg.dbPath), { recursive: true });
+const db = openDb(cfg.dbPath, cfg.secret), ghost = ghostApi(cfg), bsky = makeBsky(cfg), oauth = await makeOauth(cfg, db), users = makeUsers(db, ghost, bsky);
+const s = makeSync({ cfg, db, ghost, bsky, users, oauth });
+const server = web({ cfg, db, ghost, users, oauth, kick: () => s.tick() }).listen(cfg.port, '127.0.0.1', () => console.info(`zombie-sidecar for ${cfg.site} on 127.0.0.1:${cfg.port}`));
+let timer; const loop = async () => { await s.tick(); timer = setTimeout(loop, cfg.pollMs); }; loop();
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { clearTimeout(timer); server.close(); setTimeout(() => process.exit(0), 3000).unref(); });
