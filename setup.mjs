@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // sudo node setup.mjs           install, or change settings (your answers are remembered)
 // sudo node setup.mjs --remove  take it out again
-import { createInterface } from 'node:readline/promises'; import { execFileSync as x } from 'node:child_process'; import { randomBytes } from 'node:crypto'; import fs from 'node:fs';
+import { createInterface } from 'node:readline/promises'; import { execFileSync as x } from 'node:child_process'; import { randomBytes } from 'node:crypto'; import fs from 'node:fs'; import { Writable } from 'node:stream';
 import { nginxAdd, nginxRemove } from './deploy/nginx-edit.mjs';
 const ENV = '/etc/zombie-sidecar.env', APP = '/opt/zombie-sidecar', DATA = '/var/lib/zombie-sidecar', UNIT = '/etc/systemd/system/zombie-sidecar.service', SRC = import.meta.dirname;
 const die = m => { console.error('\n' + m); process.exit(1); };
 if (process.getuid() !== 0) die('Please run this with sudo.');
 const [maj, min] = process.versions.node.split('.').map(Number); if (maj < 22 || (maj === 22 && min < 13)) die(`Node 22.13 or newer is needed. This is ${process.versions.node}.`);
-const rl = createInterface({ input: process.stdin, output: process.stdout });
-let hidden = false; const write = rl._writeToOutput.bind(rl); rl._writeToOutput = s => { if (!hidden) write(s); };
+let hidden = false; // while a key or password is typed, nothing is shown
+const screen = new Writable({ write(c, e, done) { if (!hidden) process.stdout.write(c, e); done(); } });
+const rl = createInterface({ input: process.stdin, output: screen, terminal: !!process.stdin.isTTY });
 const ask = async (q, d = '') => (await rl.question(`${q}${d ? ` [${d}]` : ''}: `)).trim() || d;
 const secret = async (q, had) => { process.stdout.write(`${q}${had ? ' [keep the saved one]' : ''}: `); hidden = true; const v = (await rl.question('')).trim(); hidden = false; console.log(); return v || had || ''; };
 const yes = async (q, d) => /^y/i.test(await ask(`${q} (y/n)`, d ? 'y' : 'n'));
