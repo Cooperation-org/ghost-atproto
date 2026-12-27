@@ -23,9 +23,7 @@
     if (!state.comments || !tag) {
       // comments are off: only the links below
     } else if (!member) {
-      var i = el('input', { name: 'handle', placeholder: 'yourname.bsky.social', required: true, autocomplete: 'username', autocapitalize: 'none', spellcheck: false });
-      i.setAttribute('aria-label', 'Your Bluesky handle'); i.style.cssText = 'font:inherit;padding:5px 9px;border:1px solid #999;border-radius:6px;max-width:100%';
-      p.append(form('login', '', [i, el('input', { type: 'hidden', name: 'return', value: location.pathname }), btn('Sign in with Bluesky to comment')]));
+      p.append(form('login', '', [el('input', { type: 'hidden', name: 'return', value: location.pathname }), el('input', { type: 'hidden', name: 'comments', value: '1' }), btn('Sign in with Bluesky to comment')]));
     } else if (mine && state.canPost) {
       var stop = btn('Stop', { type: 'button', plain: true }); stop.onclick = function () { ajax('stop'); };
       p.append('Your comments post to Bluesky as ', el('b', { textContent: '@' + state.handle }), '. ', stop);

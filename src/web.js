@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { canWrite, canSubscribe, SUBSCRIBE, FOLLOW } from './oauth.js';
 
-const file = n => readFileSync(new URL(`../public/${n}.js`, import.meta.url)), SCRIPT = file('comments'), CARDS = file('actions'), MAKER = file('maker');
+const file = n => readFileSync(new URL(`../public/${n}.js`, import.meta.url)), SCRIPT = file('comments'), SIGNIN = file('signin'), CARDS = file('actions'), MAKER = file('maker');
 const YEAR = 365 * 864e5;
 const cleanHandle = v => { const h = (v || '').replace(/[\p{Cc}\p{Cf}\s]/gu, '').replace(/^@/, '').toLowerCase(); return h.includes('.') ? h : h + '.bsky.social'; };
 export const validHandle = h => /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/.test(h) && !/\.(local|localhost|internal|invalid|test|example|arpa|onion|alt)$/.test(h);
@@ -28,11 +28,11 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
   const me = q => { const did = db.web(cookies(q)['__Secure-zs']); return did && db.get('SELECT * FROM users WHERE did=?', did); };
 
   const has = f => cfg.features.has(f), canSub = () => has('subscribe') && !!pub.pubUri();
-  async function begin(q, s, handle, upgrade, ret, sub) {
+  async function begin(q, s, handle, upgrade, ret, sub, more = {}) {
     // Someone who already posts as themselves keeps that when signing in on another device.
     const write = upgrade || !!db.get('SELECT can_post FROM users WHERE handle=?', handle)?.can_post;
     const nonce = randomBytes(24).toString('base64url');
-    const url = await oauth.start(handle, write, JSON.stringify({ n: nonce, r: ret, w: upgrade === true, s: sub }), sub ? [SUBSCRIBE, ...(sub.f ? [FOLLOW] : [])] : []);
+    const url = await oauth.start(handle, write, JSON.stringify({ n: nonce, r: ret, w: upgrade === true, s: sub, ...more }), sub ? [SUBSCRIBE, ...(sub.f ? [FOLLOW] : [])] : []);
     if (new URL(url).protocol !== 'https:') throw new Error('unsafe authorization address');
     go(s, url, [cookie('zn', nonce, 6e5)]);
   }
@@ -43,6 +43,8 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
     // The person finishing must be the person who started, in the same browser.
     if (!same(st.n, cookies(q)['__Secure-zn'])) { await oauth.revoke(r.did); return page(s, 400, '<p>This sign-in was started in another browser. Please try again from the blog.', [drop]); }
     const write = canWrite(r.scope);
+    // Without a handle we learn who it is only now. If they already chose "post as me", ask for that instead of taking it away.
+    if (st.g && !write && db.get('SELECT can_post FROM users WHERE did=?', r.did)?.can_post) return begin(q, s, r.did, 'keep', safeReturn(st.r, cfg.site), undefined, { c: st.c });
     if (st.w) {
       const cur = me(q);
       if (cur?.did !== r.did) { if (!db.get('SELECT can_post FROM users WHERE did=?', r.did)?.can_post) await oauth.revoke(r.did); return page(s, 400, '<p>That is a different Bluesky account from the one you signed in with here. Nothing was changed.', [drop]); }
@@ -64,7 +66,7 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
     db.run('UPDATE users SET can_post=? WHERE did=?', write ? 1 : 0, r.did);
     const link = new URL(await ghost.signinUrl(u.member_id));
     if (link.origin !== cfg.origin) throw new Error('unexpected sign-in address');
-    link.searchParams.set('r', cfg.origin + safeReturn(st.r, cfg.site) + (subbed ? '' : '#ghost-comments'));
+    link.searchParams.set('r', cfg.origin + safeReturn(st.r, cfg.site) + (st.c ? '#ghost-comments' : ''));
     db.endWeb(cookies(q)['__Secure-zs']);
     const set = [drop, cookie('zs', db.newWeb(r.did, YEAR / 2), YEAR / 2)];
     if (subbed) { const tell = 'https://bsky.app/intent/compose?text=' + encodeURIComponent(`I just subscribed to ${cfg.clientName}: ${cfg.site}/`);
@@ -90,7 +92,7 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
     const url = new URL(q.url, cfg.origin), path = url.pathname.startsWith(cfg.root + '/') ? url.pathname.slice(cfg.root.length) : '', get = q.method === 'GET' || q.method === 'HEAD';
     if (get && path === '/bluesky/client-metadata.json') return send(s, 200, JSON.stringify(oauth.metadata), 'application/json', { 'Cache-Control': 'public, max-age=600' });
     if (get && path === '/bluesky/jwks.json') return send(s, 200, JSON.stringify(oauth.jwks), 'application/json', { 'Cache-Control': 'public, max-age=600' });
-    if (get && path === '/bluesky/comments.js') return send(s, 200, acts ? Buffer.concat([SCRIPT, Buffer.from('\n'), CARDS]) : SCRIPT, 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
+    if (get && path === '/bluesky/comments.js') return send(s, 200, [SCRIPT, has('comments') && SIGNIN, acts && CARDS].filter(Boolean).join('\n'), 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (get && path === '/bluesky/publication') return pub.pubUri() ? send(s, 200, pub.pubUri(), 'text/plain') : send(s, 404, 'Not found', 'text/plain');
     if (get && path === '/bluesky/health') return send(s, 200, 'ok', 'text/plain');
     if (get && acts && (path === '/bluesky/actions.js' || path === '/bluesky/maker.js')) return send(s, 200, path.endsWith('maker.js') ? MAKER : CARDS, 'text/javascript; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
@@ -122,11 +124,12 @@ export function web({ cfg, db, ghost, bsky, users, oauth, pub = { pubUri: () => 
         const f = await form(q); let handle, write = path.endsWith('me');
         if (write) { const u = me(q); if (!u) return page(s, 401, '<p>Please sign in with Bluesky first.'); handle = u.did; }
         else {
-          handle = cleanHandle(f.get('handle'));
-          if (!validHandle(handle)) return page(s, 400, '<p>That does not look like a Bluesky handle. It should be like <b>name.bsky.social</b>. Go back and try again.');
+          const any = !(f.get('handle') || '').trim(); // no handle: Bluesky's own page asks who they are
+          handle = any ? 'https://bsky.social' : cleanHandle(f.get('handle'));
+          if (!any && !validHandle(handle)) return page(s, 400, '<p>That does not look like a Bluesky handle. It should be like <b>name.bsky.social</b>. Go back and try again.');
           write = false;
         }
-        try { return await begin(q, s, handle, write, safeReturn(f.get('return'), cfg.site)); }
+        try { return await begin(q, s, handle, write, safeReturn(f.get('return'), cfg.site), undefined, { c: !!f.get('comments'), g: handle === 'https://bsky.social' }); }
         catch (e) { log.warn('login', e.message); return page(s, 400, '<p>Bluesky could not find that handle or did not answer. Go back and check the spelling.'); }
       }
       if (path === '/bluesky/subscribe' && canSub()) {

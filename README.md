@@ -6,7 +6,7 @@ Ghost stays stock, so you can install its updates as soon as they come out. Thes
 
 ## What it does
 
-1. A reader signs in with Bluesky. It asks only who they are (`atproto`), and they can comment at once.
+1. "Sign in with Bluesky" comes first in Ghost's own sign-in window. One click opens Bluesky, which asks only who they are (`atproto`). They can then comment at once.
 2. When they start a comment, they are asked: *post as yourself?* If they agree, Bluesky asks them to allow it. From then on, their comments post as them.
 3. If they don't, the blog's account posts for them: "Ann (@ann.example.com) commented: …".
 4. Replies on Bluesky come back as comments, threaded.
@@ -51,7 +51,7 @@ sudo node setup.mjs
 
 It asks for your blog address, a Ghost Admin API key, your Bluesky handle and an app password. It checks each one, asks which features you want, and sets up the service and nginx. If nginx rejects the change, it is undone.
 
-Then paste the one line it gives you into Ghost's **Settings > Code injection > Site footer**. You don't need to edit your theme.
+Then paste the one line it gives you into Ghost's **Settings > Code injection > Site footer**. You don't need to edit your theme. That line adds the Bluesky button to the sign-in window in the reader's browser; Ghost's files are not changed. If a future Ghost redesigns that window, the button may need an update here, and email sign-in keeps working.
 
 - **Change your mind:** run it again. It remembers your answers.
 - **Update:** `git pull && sudo node setup.mjs`
