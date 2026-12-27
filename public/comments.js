@@ -40,7 +40,8 @@
     box.append(p);
     var links = [], link = document.querySelector('link[rel=canonical]'), here = link ? link.href : location.origin + location.pathname;
     if (state.subscribe) links.push(el('a', { href: base + '/subscribe?return=' + encodeURIComponent(location.pathname), textContent: 'Subscribe' }));
-    if (state.share) links.push(el('a', { href: 'https://bsky.app/intent/compose?text=' + encodeURIComponent((document.querySelector('meta[property="og:title"]') || { content: document.title }).content + '\n\n' + here), target: '_blank', rel: 'noopener', textContent: 'Share on Bluesky' }));
+    // Once the author has posted it, sharing quotes that post, so everyone is led to one discussion.
+    if (state.share) links.push(el('a', { href: 'https://bsky.app/intent/compose?text=' + encodeURIComponent((document.querySelector('meta[property="og:title"]') || { content: document.title }).content + '\n\n' + (state.thread || here)), target: '_blank', rel: 'noopener', textContent: 'Share on Bluesky' }));
     if (state.thread) links.push(el('a', { href: state.thread, target: '_blank', rel: 'noopener', textContent: 'Join the discussion on Bluesky' }));
     links.forEach(function (a, i) { if (i) box.append(' \u00b7 '); box.append(a); });
   }

@@ -18,14 +18,14 @@ Each feature is a separate yes or no:
 | Feature | What it adds |
 | --- | --- |
 | `comments` | Everything above |
-| `share` | A "Share on Bluesky" link on each post |
+| `share` | A "Share on Bluesky" link on each post. Once the blog's account has posted the article, sharing quotes that post, so readers are led to one discussion |
 | `publish` | Publishes your posts in the open [standard.site](https://standard.site) format, so Bluesky and reader apps recognise them. Give a post the internal tag `#ramble` to leave it out |
 | `subscribe` | "Subscribe with Bluesky". Adds your blog to the reader's own subscription list and, if they like, follows your account |
 | `recommend` | When someone subscribes, offers the blogs in your Ghost Recommendations that also use standard.site. Never pre-ticked |
 | `announce` | Posts each new article on Bluesky from the blog's account, about 10 minutes after you publish, unless you already shared it |
 | `actions` | [Civic action cards](#civic-action-cards) in your posts |
 
-A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes.
+A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes. Replies made before then are brought in too. If someone else shares the article first, their thread is not connected.
 
 Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.us/blog/at-proto-oauth-with-progressive-scope-upgrade-a-how-to/). It describes the first version, built into a fork of Ghost. This one does the same through Ghost's Admin API.
 
