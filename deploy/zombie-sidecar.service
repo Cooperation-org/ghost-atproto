@@ -1,0 +1,42 @@
+[Unit]
+Description=Bluesky sign-in and comments beside Ghost
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zombie-sidecar
+Group=zombie-sidecar
+WorkingDirectory=/opt/zombie-sidecar
+EnvironmentFile=/etc/zombie-sidecar.env
+Environment=NODE_ENV=production DB_PATH=/var/lib/zombie-sidecar/sidecar.db NODE_OPTIONS=--max-old-space-size=160
+ExecStart=/usr/bin/env node --disable-warning=ExperimentalWarning src/index.js
+Restart=always
+RestartSec=10
+StateDirectory=zombie-sidecar
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=300M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target
