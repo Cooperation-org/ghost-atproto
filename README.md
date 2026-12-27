@@ -33,7 +33,7 @@ Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.
 For a self-hosted Ghost 6 on Linux, with systemd, nginx and Node 22.13 or newer. Ghost needs `POST /comments/` in its Admin API; this was developed and tested on 6.85.1.
 
 ```sh
-git clone https://github.com/Cooperation-org/zombie-sidecar && cd zombie-sidecar
+git clone https://github.com/Cooperation-org/ghost-atproto && cd ghost-atproto
 sudo node setup.mjs
 ```
 
@@ -68,6 +68,10 @@ Two things to know. The Ghost Admin API key can do a lot in Ghost, so protect `/
 ## Tests
 
 `npm test`
+
+## History
+
+This project began as a Ghost to Bluesky bridge built by Golda Velez, sahdasamier, Marwan Fouz, SIA, supersonicwisd1, Hussain Hamim and Orjiene Kenechukwu. Their work on syncing comments, standard.site publishing and sign-in led to this version, and their full history is in this repository.
 
 ## License
 
