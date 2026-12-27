@@ -1,0 +1,18 @@
+<aside id="menu">
+  <section>
+    <h2>Categories</h2>
+    <ul class="cats">
+    {{#get "tags" limit="100" filter="visibility:public" include="count.posts" order="name asc"}}
+      {{#foreach tags}}{{#if count.posts}}<li><a href="{{url}}">{{{name}}}</a> <span>{{count.posts}}</span></li>{{/if}}{{/foreach}}
+    {{/get}}
+    </ul>
+  </section>
+  <section>
+    <h2 id="timeline-title">Timeline</h2>
+    <ul id="timeline">
+    {{#get "posts" limit="100" page="1" order="published_at desc" fields="id,slug,title,url,published_at"}}{{#foreach posts}}{{> timeline-item}}{{/foreach}}{{/get}}
+    {{#get "posts" limit="100" page="2" order="published_at desc" fields="id,slug,title,url,published_at"}}{{#foreach posts}}{{> timeline-item}}{{/foreach}}{{/get}}
+    {{#get "posts" limit="100" page="3" order="published_at desc" fields="id,slug,title,url,published_at"}}{{#foreach posts}}{{> timeline-item}}{{/foreach}}{{/get}}
+    </ul>
+  </section>
+</aside>

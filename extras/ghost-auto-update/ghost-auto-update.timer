@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily Ghost update check
+[Timer]
+OnCalendar=*-*-* 10:20
+RandomizedDelaySec=20min
+Persistent=true
+[Install]
+WantedBy=timers.target

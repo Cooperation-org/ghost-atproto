@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="{{@site.locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{meta_title}}</title>
+<link rel="stylesheet" href="{{asset "css/style.css"}}">
+{{ghost_head}}
+</head>
+<body class="{{body_class}}">
+<div id="top">
+  <a href="{{@site.url}}"><img src="{{asset "images/home.gif"}}" width="25" height="25" alt="Home"></a>
+  <a href="{{@site.url}}/rss/"><img src="{{asset "images/feed_icon.gif"}}" width="25" height="25" alt="RSS feed"></a>
+  <nav aria-label="Main">{{navigation}}{{navigation type="secondary"}}</nav>
+  <button type="button" data-ghost-search>Search</button>
+</div>
+<div id="wrap">
+  <header id="header">
+    <p class="description">{{@site.description}}</p>
+    <p class="sitename"><a href="{{@site.url}}">{{@site.title}}</a></p>
+  </header>
+  <main id="content">{{{body}}}</main>
+  {{> sidebar}}
+</div>
+<script src="{{asset "js/timeline.js"}}" defer></script>
+<script defer src="/bluesky/comments.js"></script>
+{{ghost_foot}}
+</body>
+</html>

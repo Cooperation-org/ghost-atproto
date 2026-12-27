@@ -1,0 +1,7 @@
+[Unit]
+Description=Update Ghost safely
+After=network-online.target mysql.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ghost-auto-update
+TimeoutStartSec=45min

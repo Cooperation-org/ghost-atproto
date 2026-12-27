@@ -1,0 +1,8 @@
+{{!< default}}
+{{#post}}
+<article class="{{post_class}} story">
+  {{#if @page.show_title_and_feature_image}}<h1 class="storytitle">{{title}}</h1>
+  {{#if feature_image}}<figure class="feature"><img src="{{img_url feature_image size="l"}}" alt="{{feature_image_alt}}"></figure>{{/if}}{{/if}}
+  <div class="storycontent">{{content}}</div>
+</article>
+{{/post}}

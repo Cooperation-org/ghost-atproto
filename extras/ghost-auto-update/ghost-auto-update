@@ -1,0 +1,34 @@
+#!/bin/bash
+# Daily: install the newest Ghost 6 release once it is 2 days old. Backs up first, checks after, undoes a bad update.
+set -uo pipefail; umask 077; export HOME=/root
+# Settings for your server
+D=/var/www/ghost; B=/var/backups/ghost; SVC=ghost_blog-example-com; URL=http://127.0.0.1:2368; DB=ghost_prod; HOST=blog.example.com; OWNER=ghost-admin  # OWNER runs the ghost command
+exec 9>/run/ghost-auto-update.lock; flock -n 9 || exit 0
+say() { echo "ghost-auto-update: $*"; }
+cur=$(basename "$(readlink -f $D/current)")
+new=$(npm view ghost time --json 2>/dev/null | python3 -I -c '
+import json,sys,re,datetime as d
+t=json.load(sys.stdin);lim=d.datetime.now(d.timezone.utc)-d.timedelta(days=2)
+v=[tuple(map(int,k.split("."))) for k,x in t.items() if re.fullmatch(r"6\.\d+\.\d+",k) and d.datetime.fromisoformat(x.replace("Z","+00:00"))<=lim]
+print(".".join(map(str,max(v))))') || { say "could not look up releases"; exit 1; }
+[ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | tail -1)" = "$cur" ] && { say "up to date ($cur)"; exit 0; }
+[ "$(df --output=avail -m $D | tail -1)" -ge 1000 ] || { say "NOT updated to $new: under 1 GB of disk free"; exit 1; }
+mkdir -p $B
+dump() { mysqldump --single-transaction --routines $DB | gzip > "$1.part" && gzip -t "$1.part" && mv "$1.part" "$1"; }
+healthy() { for _ in $(seq 60); do sleep 3
+  [ "$(curl -s -m 5 -H 'X-Forwarded-Proto: https' -H "Host: $HOST" $URL/ghost/api/admin/site/ | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["site"]["version"])' 2>/dev/null)" = "${1%.*}" ] &&
+  [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' -H "Host: $HOST" $URL/)" = 200 ] && return 0; done; return 1; }
+say "updating $cur to $new"
+dump "$B/$cur-before.sql.gz" || { say "backup failed, nothing changed"; exit 1; }
+# the running site keeps the old version in memory until the restart below
+(cd $D && sudo -u "$OWNER" -H ghost update "$new" --no-prompt --no-restart --no-color) || say "ghost update reported a problem"
+if [ "$(basename "$(readlink -f $D/current)")" != "$new" ]; then sudo -u "$OWNER" ln -sfn "$D/versions/$cur" $D/current; say "update did not install, still on $cur"; exit 1; fi
+systemctl stop $SVC; last="$B/$cur-to-$new.sql.gz"
+if dump "$last"; then systemctl start $SVC; if healthy "$new"; then
+  say "now on $new"; ls -1t $B/*.sql.gz | tail -n +5 | xargs -r rm -f --
+  # keep the running version and the one before it
+  for v in $D/versions/6.*; do n=$(basename "$v"); [ "$n" = "$new" ] || [ "$n" = "$cur" ] || rm -rf -- "$D/versions/${n:?}"; done; exit 0; fi
+  say "$new is not healthy, going back to $cur"; systemctl stop $SVC; gunzip -c "$last" | mysql $DB || say "DATABASE RESTORE FAILED, copy is in $last"
+fi
+sudo -u "$OWNER" ln -sfn "$D/versions/$cur" $D/current; systemctl start $SVC
+healthy "$cur" && say "back on $cur" || say "STILL NOT HEALTHY after going back"; exit 1

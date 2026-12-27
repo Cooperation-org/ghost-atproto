@@ -1,0 +1,43 @@
+/* Gold Pot for Ghost. Original theme (c) 2009 Catarina Yamamoto, GPL. */
+:root{--body:var(--gh-font-body,Verdana,Arial,sans-serif);--serif:var(--gh-font-heading,Georgia,"Times New Roman",serif);--link:#c93a12}
+*{box-sizing:border-box}
+body{margin:0;background:#fff url(../images/img_bg.png) repeat-x;color:#333;font:15px/1.65 var(--body)}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+img,video,iframe{max-width:100%}img{height:auto}
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;min-height:33px;font-size:13px}
+#top img{display:block}
+#top nav{display:flex;flex-wrap:wrap;margin-left:auto}
+#top ul{display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:0}#top li{margin:0 8px}#top nav a{color:#fff}
+#top button{font:inherit;border:1px solid #c9a94a;background:#fff;color:#333;padding:2px 12px;cursor:pointer}
+#wrap{position:relative;max-width:1080px;display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-areas:"menu header" "menu content";grid-template-rows:auto 1fr;background:url(../images/img_bg_swirl.png) no-repeat 230px 0}
+#header{grid-area:header;padding:34px 40px 0}
+#header p{margin:0;font-family:var(--serif);color:#333}
+#header .description{font-size:15px;font-style:italic}
+#header .sitename{font-size:34px;line-height:1.25}#header a{color:#333;text-decoration:none}
+#content{grid-area:content;padding:40px 40px 60px}
+#menu{grid-area:menu;background:#fff;border-right:1px dotted #bbb;padding:20px 16px;font-size:13px;line-height:1.5}
+#menu h2{font:italic 17px var(--serif);color:#74775f;margin:0 0 6px}#menu section{margin-bottom:28px}
+#menu a{color:#333}#menu ul{list-style:none;margin:0;padding:0 0 0 10px}
+#menu li{margin:2px 0;overflow-wrap:anywhere}#menu span{color:#767676;font-size:11px}
+#menu summary{cursor:pointer;padding:2px 0}#menu details details{padding-left:12px}
+#timeline-title button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#timeline-title button:before{content:"\25B8";display:inline-block;width:1em;font-style:normal}#timeline-title button[aria-expanded=true]:before{content:"\25BE"}
+#menu details li{display:flex;gap:7px;margin:4px 0}#menu b{flex:0 0 1.4em;text-align:right;font-weight:normal;color:#946c00}
+#menu [aria-current]{font-weight:bold}
+.story{margin:0 0 48px}
+.pinned{border-bottom:1px dotted #bbb;margin:0 0 40px}.pinned .story{margin-bottom:28px}.pinlabel{margin:0 0 2px;font:italic 15px var(--serif);color:#946c00}
+.storytitle{font:normal 21px/1.35 var(--body);margin:0}.storytitle a{color:#333}.storytitle time{color:#946c00}
+.pagetitle{font:normal 28px var(--serif);margin:0 0 20px}.tagdesc{margin-top:-10px;color:#666}
+.meta{margin:2px 0 14px;font-size:12px;color:#6b6b6b}.meta a{color:#6b6b6b;text-decoration:underline}
+.feature{display:block;margin:0 0 16px}.feature img{display:block;max-height:480px;width:auto}figcaption{font-size:12px;color:#6b6b6b}
+.storycontent{max-width:680px;overflow-wrap:break-word}.storycontent:after{content:"";display:block;clear:both}
+.storycontent h2,.storycontent h3{font-weight:normal;color:#555;line-height:1.3}
+.storycontent blockquote{border-left:5px solid #ffe07c;margin:1em 0 1em 1em;padding-left:14px}
+.storycontent pre{overflow-x:auto;background:#faf6e6;padding:12px}
+.storycontent table{display:block;overflow-x:auto}
+.kg-width-wide img,.kg-width-full img{width:100%}
+.alignleft{float:left;margin:0 16px 10px 0}.alignright{float:right;margin:0 0 10px 16px}.aligncenter{display:block;margin:0 auto}
+.navi,.pagination{display:flex;justify-content:space-between;gap:20px;font-size:13px;margin:20px 0}.navi .next{margin-left:auto;text-align:right}
+.comments{margin-top:40px;border-top:3px solid #f3f3f3;padding-top:20px}
+@media(max-width:760px){#wrap{display:block;background-position:0 0}#header{padding:24px 18px 0}#header .sitename{font-size:28px}#content{padding:28px 18px}#menu{border:0;border-top:1px dotted #bbb}#top nav{margin-left:0}}
+@media(min-width:761px){#menu{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}

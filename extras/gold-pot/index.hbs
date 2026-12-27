@@ -1,0 +1,4 @@
+{{!< default}}
+{{#is "home"}}{{#get "posts" filter="featured:true" limit="100" include="tags,authors" order="published_at desc"}}{{#foreach posts}}<div class="pinned"><p class="pinlabel">Pinned</p>{{> story}}</div>{{/foreach}}{{/get}}{{/is}}
+{{#foreach posts}}{{#unless featured}}{{> story}}{{/unless}}{{/foreach}}
+{{pagination}}

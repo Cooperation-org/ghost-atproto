@@ -85,6 +85,10 @@ Two things to know. The Ghost Admin API key can do a lot in Ghost, so protect `/
 
 This project began as a Ghost to Bluesky bridge built by Golda Velez, sahdasamier, Marwan Fouz, SIA, supersonicwisd1, Hussain Hamim and Orjiene Kenechukwu. Their work on syncing comments, standard.site publishing and sign-in led to this version, and their full history is in this repository.
 
+## Extras
+
+[extras](extras) has a Ghost theme and a safe automatic Ghost updater. Both are optional.
+
 ## License
 
-MIT
+MIT, except [extras/gold-pot](extras/gold-pot), which is GPL-2.0-or-later.

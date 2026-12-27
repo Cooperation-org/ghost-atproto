@@ -1,0 +1,6 @@
+<article class="{{post_class}} story">
+  <h2 class="storytitle"><time datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="MM.DD.YY"}}</time> <a href="{{url}}">{{title}}</a></h2>
+  {{> meta}}
+  {{#if feature_image}}<a class="feature" href="{{url}}"><img src="{{img_url feature_image size="m"}}" alt="{{feature_image_alt}}" loading="lazy" onerror="this.parentNode.remove()"></a>{{/if}}
+  <div class="storycontent">{{content}}</div>
+</article>
