@@ -25,7 +25,9 @@ Each feature is a separate yes or no. `comments`, `share`, `publish`, `subscribe
 | `announce` | Posts each new article on Bluesky from the blog's account, about 10 minutes after you publish, unless you already shared it |
 | `actions` | [Civic action cards](#civic-action-cards) in your posts |
 
-A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes. Replies made before then are brought in too. If someone else shares the article first, their thread is not connected.
+A post's thread is any Bluesky post by the blog's account that links to it. Share the post and the two are connected within a few minutes. Replies made before then are brought in too. If someone else shares the article first, their thread is not connected. If the blog's account shares it more than once, the newest post is the canonical one.
+
+All the rules, and the reasons for them: [src/README.md](src/README.md).
 
 Background: [AT Proto OAuth with Progressive Scope Upgrade](https://linkedtrust.us/blog/at-proto-oauth-with-progressive-scope-upgrade-a-how-to/). It describes the first version, built into a fork of Ghost. This one does the same through Ghost's Admin API.
 
